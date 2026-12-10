@@ -43,6 +43,15 @@ describe('cli', () => {
     }
   });
 
+  it('documents the rankings filter keys in search --help', () => {
+    const r = runCli(['search', '--help']);
+    expect(r.status).toBe(0);
+    expect(r.stdout).toContain('--filter <expr>');
+    for (const key of ['items.<itemId>', 'noitems.', 'abilities.<abilityId>', 'ilvl.<min>.<max>', '<classId>.<specId>.<count>']) {
+      expect(r.stdout).toContain(key);
+    }
+  });
+
   it('exits nonzero on unknown subcommand', () => {
     const r = runCli(['nonsense']);
     expect(r.status).not.toBe(0);

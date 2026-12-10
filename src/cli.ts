@@ -259,23 +259,37 @@ interface SearchCmdOpts {
   region?: string;
   server?: string;
   guild?: string;
+  filter?: string;
   order: 'amount' | 'date';
   limit: number;
   page: number;
 }
 
+const SEARCH_FILTER_HELP = `
+--filter takes WCL's rankings filter syntax; join several with "|" (e.g. "items.19019|ilvl.60.70"):
+  items.<itemId>...  noitems.<itemId>...          gear holds / lacks the item
+  abilities.<abilityId>...  noabilities.<abilityId>...
+  ilvl.<min>.<max>   size.<min>.<max>             item level, raid size
+  duration.<minSeconds>.<maxSeconds>   date.<minTimestampMs>.<maxTimestampMs>
+  tank.<count>  heal.<count>  melee.<count>  ranged.<count>  casters.<count>
+  <classId>.<specId>.<count>                      raid composition
+WCL applies the filter inside each 100-rank page: a page holds 0 to 100 matches (pass --limit 100
+to print them all), hasMorePages still describes the unfiltered ranking, and --page stops at 20.`;
+
 program.command('search')
   .description('Search public WCL rankings for an encounter')
   .option('--encounter <name-or-id>', 'encounter name or numeric ID')
-  .option('--class <name>', 'class filter')
-  .option('--spec <name>', 'spec filter')
+  .option('--class <name>', 'class slug, case-sensitive, no spaces (Hunter)')
+  .option('--spec <name>', 'spec slug, case-sensitive, no spaces (BeastMastery); needs --class')
   .option('--difficulty <d>', 'n | h | m | normal | heroic | mythic, or a numeric difficulty ID')
   .option('--region <region>', 'NA | EU | KR | TW | CN')
   .option('--server <slug>', 'server slug')
   .option('--guild <name>', 'guild name')
+  .option('--filter <expr>', 'WCL rankings filter, e.g. items.<itemId> (syntax below)')
   .option('--order <field>', 'amount | date', 'amount')
   .option('--limit <n>', 'max results to print', intArg('--limit'), 20)
-  .option('--page <n>', 'WCL ranking page (1-indexed)', intArg('--page'), 1)
+  .option('--page <n>', 'WCL ranking page (1-indexed, at most 20; 100 ranks each)', intArg('--page'), 1)
+  .addHelpText('after', SEARCH_FILTER_HELP)
   .action(wrapAction(async (cmdOpts: SearchCmdOpts) => {
     const g = globals();
     if (!cmdOpts.encounter) throw new CliError('BAD_INPUT', '--encounter is required');
@@ -288,6 +302,7 @@ program.command('search')
       ...(cmdOpts.region ? { region: cmdOpts.region } : {}),
       ...(cmdOpts.server ? { server: cmdOpts.server } : {}),
       ...(cmdOpts.guild ? { guild: cmdOpts.guild } : {}),
+      ...(cmdOpts.filter ? { filter: cmdOpts.filter } : {}),
       order: cmdOpts.order, limit: cmdOpts.limit, page: cmdOpts.page,
       instance: resolveInstance(g), force: !!g.force, pretty: !!g.pretty, useCache: g.cache !== false,
     });
